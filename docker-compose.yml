@@ -1,0 +1,104 @@
+# Default stack: API + frontend, with the pipeline running in-process on a
+# thread pool. No Redis, no worker container, nothing else to keep alive.
+#
+#   docker compose up --build
+#
+# For scale-out across machines, add the Celery profile:
+#
+#   docker compose --profile celery up --build
+#
+# which starts Redis, a worker and Flower, and switches the API to dispatching
+# jobs over the broker.
+
+services:
+  # ── FastAPI backend ─────────────────────────────────────────────────────────
+  api:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      PIPELINE_BACKEND: ${PIPELINE_BACKEND:-thread}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      LOCAL_UPLOAD_DIR: /app/uploads
+      LOCAL_OUTPUT_DIR: /app/outputs
+    volumes:
+      - uploads:/app/uploads
+      - outputs:/app/outputs
+
+  # ── Next.js frontend ────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # Browser-facing, so this is the host's address, not the compose alias.
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      # Used by the server-side proxy routes, which run inside the network.
+      API_INTERNAL_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # ── Redis: broker + result backend (celery profile only) ────────────────────
+  redis:
+    image: redis:7-alpine
+    profiles: ["celery"]
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ── Celery worker (celery profile only) ─────────────────────────────────────
+  worker:
+    build:
+      context: ./backend
+    profiles: ["celery"]
+    restart: unless-stopped
+    command: celery -A app.workers.celery_app worker --loglevel=info -Q video,render -c 2
+    env_file:
+      - ./backend/.env
+    environment:
+      PIPELINE_BACKEND: celery
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      LOCAL_UPLOAD_DIR: /app/uploads
+      LOCAL_OUTPUT_DIR: /app/outputs
+    volumes:
+      - uploads:/app/uploads
+      - outputs:/app/outputs
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # ── Flower: task monitor (celery profile only) ──────────────────────────────
+  flower:
+    build:
+      context: ./backend
+    profiles: ["celery"]
+    restart: unless-stopped
+    command: celery -A app.workers.celery_app flower --port=5555
+    ports:
+      - "5555:5555"
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  redis_data:
+  uploads:
+  outputs:

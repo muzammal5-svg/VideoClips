@@ -1,0 +1,27 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+*.env
+.env.local
+
+# Node
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Build artifacts
+.next/
+dist/
+build/
+
+# Data
+backend/uploads/
+backend/outputs/
+backend/*.db
+backend/*.sqlite3

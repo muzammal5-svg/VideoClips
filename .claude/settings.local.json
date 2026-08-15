@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c ' *)",
+      "Bash(pip install *)",
+      "Bash(python -m compileall -q app/services/pipeline.py app/api/routes/clips.py app/schemas/clip.py app/models/clip.py app/core/ranged.py app/services/runner.py app/services/demo_pipeline.py app/core/limiter.py)",
+      "Bash(echo \"EXIT=$?\")",
+      "Bash(python -m pytest tests/test_ranged.py -q)",
+      "Bash(python -m pytest tests/test_api.py -q)",
+      "Bash(python -m pytest tests/test_captions.py -q)",
+      "Bash(python -c \"from app.main import app; print\\('imports ok'\\)\")",
+      "Bash(python -m pytest -q)",
+      "Bash(npx tsc *)",
+      "Bash(npx next *)",
+      "Bash(npm run *)",
+      "Bash(python -m pytest tests/test_download.py -q)",
+      "Bash(python -c \"print\\(\\)\")"
+    ]
+  }
+}

@@ -1,0 +1,52 @@
+# ── Web framework ─────────────────────────────────────────────────────────────
+fastapi==0.141.1
+uvicorn[standard]==0.52.1
+python-multipart==0.0.32        # multipart/form-data uploads
+aiofiles==25.1.0                # async file IO for streaming uploads to disk
+
+# ── Configuration & validation ────────────────────────────────────────────────
+pydantic==2.13.4
+pydantic-settings==2.15.0
+email-validator==2.3.0          # EmailStr support in the auth schemas
+
+# ── Database ──────────────────────────────────────────────────────────────────
+SQLAlchemy==2.0.51
+aiosqlite==0.22.1               # async SQLite driver (default DB)
+greenlet==3.5.4                 # required by SQLAlchemy's async bridge
+# Postgres — uncomment for production:
+# asyncpg==0.30.0               # async driver, used by the API
+# psycopg2-binary==2.9.10       # sync driver, used by pipeline workers
+
+# ── Auth ──────────────────────────────────────────────────────────────────────
+python-jose[cryptography]==3.5.0
+bcrypt==5.0.0
+
+# ── Rate limiting ─────────────────────────────────────────────────────────────
+slowapi==0.1.10
+
+# ── Background processing ─────────────────────────────────────────────────────
+# Only needed when PIPELINE_BACKEND=celery. The default "thread" backend runs
+# the pipeline in-process and needs neither of these.
+celery==5.6.3
+redis==8.1.0
+# flower==2.0.1                 # optional Celery monitoring UI
+
+# ── Media pipeline ────────────────────────────────────────────────────────────
+# FFmpeg itself is a system dependency: install it separately and put it on PATH.
+yt-dlp==2026.7.4
+faster-whisper==1.2.1
+ctranslate2==4.8.1              # inference runtime behind faster-whisper
+
+# ── AI providers (optional) ───────────────────────────────────────────────────
+# With no key configured, clip selection falls back to the heuristic scorer.
+openai==2.53.0
+anthropic==0.75.0
+httpx==0.28.1
+
+# ── Storage (optional) ────────────────────────────────────────────────────────
+# Needed only when STORAGE_BACKEND=s3.
+# boto3==1.35.99
+
+# ── Tests ─────────────────────────────────────────────────────────────────────
+pytest==8.4.2
+pytest-asyncio==1.3.0
